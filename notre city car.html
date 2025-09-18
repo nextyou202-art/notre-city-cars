@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NOTRECITYCAR.COM - Luxury Car Rental (Fès)</title>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.155.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    :root{
+      --bg:#070707;
+      --card: rgba(255,255,255,0.04);
+      --muted: #cfcfcf;
+      --accent: #D9FF66; /* neon-lime */
+      --gold: #F0C75E;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#0b0b0b);color:#fff;overflow-x:hidden}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;backdrop-filter:blur(6px);background:rgba(0,0,0,0.3);position:sticky;top:0;z-index:40}
+    .brand{display:flex;gap:14px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--gold));display:flex;align-items:center;justify-content:center;font-weight:800;color:#000}
+    h1.site{font-size:18px;margin:0;color:var(--accent);letter-spacing:0.6px}
+    nav{display:flex;gap:12px;align-items:center}
+    nav a, .lang-btn{color:#fff;text-decoration:none;padding:8px 12px;border-radius:10px;font-weight:600;opacity:0.95}
+    nav a:hover{color:var(--accent)}
+    .lang-btn{background:transparent;border:1px solid rgba(255,255,255,0.06);cursor:pointer}
+
+    /* layout */
+    .container{max-width:1200px;margin:28px auto;padding:0 20px}
+    .hero{display:grid;grid-template-columns:1fr 540px;gap:28px;align-items:center;margin-top:12px}
+    @media(max-width:980px){ .hero{grid-template-columns:1fr; padding-bottom:12px} .hero-right{order:-1} }
+
+    .hero-left{padding:18px 8px}
+    .eyebrow{color:var(--muted);font-size:13px}
+    .hero-title{font-size:40px;line-height:1.02;margin:12px 0;color:var(--accent);font-weight:800}
+    .hero-sub{color: #cfcfcf;max-width:640px}
+    .cta{display:inline-flex;align-items:center;gap:10px;margin-top:18px;background:linear-gradient(90deg,var(--accent),var(--gold));color:#000;padding:12px 20px;border-radius:28px;font-weight:800;text-decoration:none;box-shadow:0 10px 30px rgba(217,255,102,0.12)}
+    .cta:hover{transform:translateY(-3px)}
+
+    /* 3D canvas container */
+    .hero-right{position:relative;height:420px;border-radius:18px;overflow:hidden;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 30px 70px rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center}
+    canvas {width:100%;height:100%;display:block}
+
+    /* glass card for booking on hero */
+    .glass-book{position:absolute;left:18px;bottom:18px;right:18px;background:var(--card);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.04);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center}
+    .glass-book input, .glass-book select{flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.02);color:#fff}
+    .glass-book button{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;font-weight:800;color:#000;cursor:pointer}
+
+    /* fleet */
+    .section{margin-top:34px;padding:20px;border-radius:12px}
+    .section h2{color:var(--accent);margin:0 0 12px;font-size:22px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    @media(max-width:980px){ .grid{grid-template-columns:repeat(2,1fr)} }
+    @media(max-width:600px){ .grid{grid-template-columns:1fr} }
+
+    .card{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 14px 40px rgba(0,0,0,0.6);transition:transform .25s}
+    .card:hover{transform:translateY(-8px)}
+    .card img{width:100%;height:180px;object-fit:cover;border-radius:8px}
+    .card h3{margin:10px 0 6px;font-size:18px}
+    .specs{display:flex;gap:10px;color:var(--muted);font-size:13px}
+    .price{color:var(--accent);font-weight:800;margin-top:10px}
+
+    /* reservation section */
+    .reserve-wrap{display:flex;gap:24px;align-items:flex-start;margin-top:22px}
+    .reserve-left{flex:1}
+    .reserve-right{width:420px}
+    .reserve-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:12px;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.03)}
+    .reserve-card label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+    .reserve-card input,.reserve-card select,.reserve-card textarea{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:none;background:rgba(255,255,255,0.02);color:#fff}
+    .reserve-card button{margin-top:12px;background:var(--accent);color:#000;border:none;padding:12px;border-radius:10px;font-weight:800;cursor:pointer}
+
+    /* floating WhatsApp */
+    .whatsapp{position:fixed;right:18px;bottom:18px;background:#25D366;color:#fff;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(0,0,0,0.4);z-index:60;cursor:pointer}
+
+    footer{padding:30px;text-align:center;color:var(--muted);margin-top:40px}
+    a.link{color:var(--accent);text-decoration:none}
+
+    /* small responsive tweaks */
+    @media(max-width:480px){
+      .hero-title{font-size:28px}
+      .hero-right{height:300px}
+      .glass-book{flex-direction:column;gap:8px;position:static;margin-top:12px}
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo">NC</div>
+      <div>
+        <div class="site">NOTRECITYCAR.COM</div>
+        <div style="font-size:12px;color:var(--muted)">Premium Car Rental — Fès</div>
+      </div>
+    </div>
+
+    <nav>
+      <a href="#fleet">Fleet</a>
+      <a href="#reserve">Reserve</a>
+      <button class="lang-btn" onclick="setLanguage('fr')">FR</button>
+      <button class="lang-btn" onclick="setLanguage('ar')">AR</button>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-left">
+        <div class="eyebrow">Premium • Reliable • 24/7</div>
+        <h2 class="hero-title" id="heroTitle">Louez une voiture de luxe à Fès</h2>
+        <p class="hero-sub" id="heroSub">Découvrez notre flotte — Peugeot, Citroën, Dacia. Confort, sécurité et service personnalisé pour chaque trajet.</p>
+        <a class="cta" href="#reserve" id="ctaBtn">Réserver maintenant</a>
+      </div>
+
+      <div class="hero-right">
+        <!-- 3D Canvas -->
+        <div id="three-canvas" style="position:absolute;inset:0"></div>
+
+        <!-- Glass booking mini form -->
+        <div class="glass-book" role="search" aria-label="Quick booking">
+          <input id="quick-car" aria-label="car" list="cars-list" placeholder="Choose car / اختر السيارة" />
+          <datalist id="cars-list">
+            <option>Peugeot 208 (Gris)</option>
+            <option>Peugeot 208 (Blanc)</option>
+            <option>Peugeot 208 (Jaune)</option>
+            <option>Citroën C3 (Rouge)</option>
+            <option>Dacia Logan (Gris)</option>
+          </datalist>
+          <input id="quick-date" type="date" aria-label="date" />
+          <button id="quick-btn">Book</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FLEET -->
+    <section class="section" id="fleet">
+      <h2>Notre flotte</h2>
+      <div class="grid">
+        <article class="card">
+          <img src="https://image2url.com/images/1758121526387-ba77faba-c1b4-4178-a3ac-602f2ab81ba8.png" alt="Peugeot Gris">
+          <h3>Peugeot 208 — Gris</h3>
+          <div class="specs">Clim • Manual • 5 seats</div>
+          <div class="price">350 MAD / jour</div>
+        </article>
+
+        <article class="card">
+          <img src="https://image2url.com/images/1758121599968-f0c58697-032b-4a1d-a07a-c1f20e6d7293.jpeg" alt="Peugeot Blanc">
+          <h3>Peugeot 208 — Blanc</h3>
+          <div class="specs">Clim • Manual • 5 seats</div>
+          <div class="price">350 MAD / jour</div>
+        </article>
+
+        <article class="card">
+          <img src="https://image2url.com/images/1758121656314-83f1fffb-35b3-423b-a0ec-ff096e787385.jpg" alt="Citroën Rouge">
+          <h3>Citroën C3 — Rouge</h3>
+          <div class="specs">Clim • Manual • 5 seats</div>
+          <div class="price">300 MAD / jour</div>
+        </article>
+
+        <article class="card">
+          <img src="https://image2url.com/images/1758121727488-0b77df6e-ebc6-4ce3-9640-69621ab925fb.jpg" alt="Dacia Logan">
+          <h3>Dacia Logan — Gris</h3>
+          <div class="specs">Clim • Manual • 5 seats</div>
+          <div class="price">270 MAD / jour</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- RESERVATION -->
+    <section id="reserve" class="section">
+      <div class="reserve-wrap">
+        <div class="reserve-left">
+          <h2 id="reserveTitle">Réserver une voiture</h2>
+          <p id="reserveDesc" style="color:var(--muted)">Remplissez le formulaire ci-dessous — vous serez redirigé vers WhatsApp pour finaliser la réservation.</p>
+        </div>
+
+        <div class="reserve-right">
+          <div class="reserve-card">
+            <form id="bookingForm">
+              <label for="name" id="lblName">Nom complet</label>
+              <input id="name" name="name" type="text" required placeholder="Votre nom complet" />
+
+              <label for="phone" id="lblPhone">Téléphone</label>
+              <input id="phone" name="phone" type="tel" required placeholder="+2126xxxxxxxx" />
+
+              <label for="carSelect" id="lblCar">Voiture</label>
+              <select id="carSelect" name="car" required>
+                <option value="Peugeot 208 (Gris)">Peugeot 208 (Gris)</option>
+                <option value="Peugeot 208 (Blanc)">Peugeot 208 (Blanc)</option>
+                <option value="Peugeot 208 (Jaune)">Peugeot 208 (Jaune)</option>
+                <option value="Citroën C3 (Rouge)">Citroën C3 (Rouge)</option>
+                <option value="Dacia Logan (Gris)">Dacia Logan (Gris)</option>
+              </select>
+
+              <label for="start" id="lblStart">Date début</label>
+              <input id="start" name="startDate" type="date" required />
+
+              <label for="end" id="lblEnd">Date fin (optionnel)</label>
+              <input id="end" name="endDate" type="date" />
+
+              <label for="msg" id="lblMsg">Message</label>
+              <textarea id="msg" name="message" rows="3" placeholder="Message (optionnel)"></textarea>
+
+              <button type="submit" id="reserveBtn">🚀 Réserver via WhatsApp</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      © 2025 NOTRECITYCAR.COM — <a class="link" href="https://www.google.com/maps/place/NOTRE+CITY+CAR/data=!4m7!3m6!1s0xd9ff5ed9152527f:0x36b7c91019577041!8m2!3d34.0548781!4d-5.0318112" target="_blank">Nous trouver sur Google Maps</a>
+    </footer>
+  </main>
+
+  <!-- Floating WhatsApp -->
+  <div class="whatsapp" id="whatsappBtn" title="Contact via WhatsApp" aria-label="WhatsApp">
+    <!-- SVG WhatsApp icon -->
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M20.52 3.48A11.89 11.89 0 0012 .5C6  .5 1.5 5.5 1.5 11.5 1.5 13.9 2.2 16.1 3.5 17.9L1 23l5.4-2a11.9 11.9 0 006.1 1.6c6 0 10.5-5 10.5-11 0-3-1.1-5.7-3.5-7.6z" fill="#fff" opacity="0.06"/>
+      <path d="M17.472 14.382c-.297-.148-1.764-.869-2.038-.968-.274-.099-.473-.148-.672.148s-.768.968-.942 1.164c-.173.198-.347.223-.644.074-.297-.148-1.255-.462-2.39-1.48-.885-.79-1.48-1.763-1.653-2.06-.173-.297-.018-.458.13-.606.134-.131.297-.347.446-.52.148-.174.198-.298.298-.497.099-.198.05-.372-.025-.52-.074-.148-.672-1.62-.92-2.22-.242-.576-.487-.5-.672-.51l-.573-.01c-.198 0-.52.074-.792.372-.272.298-1.04 1.016-1.04 2.48s1.064 2.86 1.213 3.056c.149.198 2.095 3.2 5.077 4.487 0.709.306 1.26.49 1.692.627.71.226 1.356.195 1.869.118.571-.086 1.764-.721 2.015-1.419.252-.698.252-1.29.176-1.419-.076-.13-.272-.198-.568-.346z" fill="#25D366"/>
+    </svg>
+  </div>
+
+  <!-- Scripts -->
+  <script>
+    // Language strings (FR / AR)
+    const texts = {
+      fr: {
+        heroTitle: "Louez une voiture de luxe à Fès",
+        heroSub: "Découvrez notre flotte — Peugeot, Citroën, Dacia. Confort, sécurité et service personnalisé pour chaque trajet.",
+        cta: "Réserver maintenant",
+        reserveTitle: "Réserver une voiture",
+        reserveDesc: "Remplissez le formulaire - vous serez redirigé vers WhatsApp pour finaliser la réservation.",
+        placeholders: {
+          name: "Votre nom complet",
+          phone: "+2126xxxxxxxx",
+          message: "Message (optionnel)",
+          submit: "🚀 Réserver via WhatsApp",
+        }
+      },
+      ar: {
+        heroTitle: "كراء سيارات فاخرة بفاس",
+        heroSub: "اكتشف أسطولنا — بيجو، سيتروين، داسيا. راحة و أمان وخدمة مميزة لكل رحلة.",
+        cta: "احجز الآن",
+        reserveTitle: "حجز سيارة",
+        reserveDesc: "عَمِّر الاستمارة — ستنتقل إلى واتساب لإنهاء الحجز.",
+        placeholders: {
+          name: "الاسم الكامل",
+          phone: "+2126xxxxxxxx",
+          message: "رسالة (اختياري)",
+          submit: "🚀 احجز عبر واتساب",
+        }
+      }
+    };
+
+    function setLanguage(lang) {
+      const t = texts[lang] || texts.fr;
+      document.getElementById('heroTitle').textContent = t.heroTitle;
+      document.getElementById('heroSub').textContent = t.heroSub;
+      document.getElementById('ctaBtn').textContent = t.cta;
+      document.getElementById('reserveTitle').textContent = t.reserveTitle;
+      document.getElementById('reserveDesc').textContent = t.reserveDesc;
+      document.getElementById('name').placeholder = t.placeholders.name;
+      document.getElementById('phone').placeholder = t.placeholders.phone;
+      document.getElementById('msg').placeholder = t.placeholders.message;
+      document.getElementById('reserveBtn').textContent = t.placeholders.submit;
+      document.body.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+    }
+    setLanguage('fr'); // default
+
+    // Quick booking button in hero -> reuse booking form values and open WA
+    document.getElementById('quick-btn').addEventListener('click', () => {
+      const car = document.getElementById('quick-car').value || 'Peugeot 208 (Gris)';
+      const date = document.getElementById('quick-date').value || '';
+      const msg = `Je souhaite réserver: ${car} - Date: ${date}`;
+      openWhatsAppWithText(msg);
+    });
+
+    // Booking form submit -> call openWhatsAppWithText (no backend required here)
+    document.getElementById('bookingForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const car = document.getElementById('carSelect').value;
+      const start = document.getElementById('start').value;
+      const end = document.getElementById('end').value;
+      const message = document.getElementById('msg').value.trim();
+
+      const text = `📩 Nouvelle réservation:%0A- Nom: ${name}%0A- Téléphone: ${phone}%0A- Voiture: ${car}%0A- Dates: ${start}${end ? ' → ' + end : ''}%0A- Message: ${message}`;
+      openWhatsAppWithTextDecode(text);
+    });
+
+    // floating whatsapp click
+    document.getElementById('whatsappBtn').addEventListener('click', () => {
+      openWhatsAppWithText('Bonjour, je veux des infos sur la location.');
+    });
+
+    function openWhatsAppWithText(msgPlain) {
+      // encode plain text safely
+      const phone = '212661340142'; // without +
+      const encoded = encodeURIComponent(msgPlain);
+      const url = `https://wa.me/${phone}?text=${encoded}`;
+      window.open(url, '_blank');
+    }
+
+    function openWhatsAppWithTextDecode(preEncoded) {
+      // preEncoded contains URL encoded line breaks already
+      const phone = '212661340142';
+      const url = `https://wa.me/${phone}?text=${preEncoded}`;
+      window.open(url, '_blank');
+    }
+  </script>
+
+  <!-- THREE.JS: 3D stylized car -->
+  <script>
+    (function(){
+      const container = document.getElementById('three-canvas');
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.Fog(0x000000, 10, 50);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(window.devicePixelRatio);
+      container.appendChild(renderer.domElement);
+
+      const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
+      camera.position.set(6, 2.2, 8);
+
+      // lights
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x222233, 0.6);
+      scene.add(hemi);
+      const key = new THREE.DirectionalLight(0xffffff, 1.2);
+      key.position.set(10, 10, 10);
+      scene.add(key);
+      const rim = new THREE.PointLight(0xD9FF66, 0.6, 40);
+      rim.position.set(-10, 6, -8);
+      scene.add(rim);
+
+      // ground
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.9, metalness: 0.3 });
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(200,200), groundMat);
+      ground.rotation.x = -Math.PI/2;
+      ground.position.y = -1.2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // stylized car group
+      const car = new THREE.Group();
+
+      // body
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x222233, metalness: 0.7, roughness: 0.2 });
+      const mainBody = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.8, 1.6), bodyMat);
+      mainBody.position.y = 0.3;
+      mainBody.position.z = 0;
+      mainBody.castShadow = true;
+      car.add(mainBody);
+
+      // cabin
+      const cabinMat = new THREE.MeshStandardMaterial({ color: 0x111116, metalness: 0.5, roughness: 0.1, opacity: 0.9, transparent:true });
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(2, 0.45, 1.3), cabinMat);
+      cabin.position.set(-0.1, 0.75, 0);
+      car.add(cabin);
+
+      // hood / front accent - neon stripe
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.05, 0.08), new THREE.MeshStandardMaterial({ color: 0xD9FF66, emissive:0xD9FF66, emissiveIntensity: 0.6 }));
+      stripe.position.set(0, 0.65, 0.85);
+      car.add(stripe);
+
+      // wheels (simple cylinders)
+      const wheelMat = new THREE.MeshStandardMaterial({ color:0x0b0b0b, metalness:0.8, roughness:0.6 });
+      const tireGeo = new THREE.CylinderGeometry(0.35,0.35,0.5, 24);
+      function makeWheel(x,z){
+        const wheel = new THREE.Mesh(tireGeo, wheelMat);
+        wheel.rotation.z = Math.PI/2;
+        wheel.position.set(x, -0.1, z);
+        car.add(wheel);
+      }
+      makeWheel(1.3, 0.9);
+      makeWheel(-1.3, 0.9);
+      makeWheel(1.3, -0.9);
+      makeWheel(-1.3, -0.9);
+
+      // neon underside glow
+      const underside = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.04, 1.8), new THREE.MeshStandardMaterial({ color:0xD9FF66, emissive:0xD9FF66, emissiveIntensity:0.08, transparent:true, opacity:0.18 }));
+      underside.position.set(0, 0.05, 0);
+      car.add(underside);
+
+      car.scale.set(1.2,1.2,1.2);
+      scene.add(car);
+
+      // rotate group slowly
+      let targetRotY = 0;
+      // controls
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableZoom = false;
+      controls.enablePan = false;
+      controls.autoRotate = false;
+      controls.minPolarAngle = Math.PI/6;
+      controls.maxPolarAngle = Math.PI/2.2;
+
+      // responsive resize
+      function resize(){
+        const rect = container.getBoundingClientRect();
+        renderer.setSize(rect.width, rect.height);
+        camera.aspect = rect.width / rect.height;
+        camera.updateProjectionMatrix();
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // mouse parallax
+      let mouseX = 0, mouseY = 0;
+      window.addEventListener('mousemove', (e) => {
+        const w = window.innerWidth; const h = window.innerHeight;
+        mouseX = (e.clientX / w) * 2 - 1;
+        mouseY = (e.clientY / h) * 2 - 1;
+        targetRotY = mouseX * 0.4;
+      });
+
+      // animation
+      const clock = new THREE.Clock();
+      function animate(){
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        // subtle bob
+        car.rotation.y += (targetRotY - car.rotation.y) * 0.06;
+        car.position.y = Math.sin(t * 1.2) * 0.03;
+
+        // renderer
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      // when clicking the canvas, make small bounce
+      renderer.domElement.addEventListener('click', ()=> {
+        car.rotation.x = 0.06;
+        setTimeout(()=>car.rotation.x = 0, 200);
+      });
+    })();
+  </script>
+
+</body>
+</html>
